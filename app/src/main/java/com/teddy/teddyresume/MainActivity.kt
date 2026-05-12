@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,8 +59,10 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -144,6 +147,34 @@ val StudyResources = listOf(
         imageUrl = "https://miro.medium.com/v2/resize:fit:1200/1*6ov000K6qZ95u4q2uN2LpA.png"
     )
 )
+
+internal fun visitStudyResource(
+    resource: StudyResource,
+    openLink: (String) -> Unit
+) {
+    linkTargetFor(resource.link)?.let(openLink)
+}
+
+internal fun linkTargetFor(text: String): String? {
+    val value = text.trim()
+    if (value.isEmpty()) return null
+
+    val emailRegex = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
+    if (emailRegex.matches(value)) {
+        return "mailto:$value"
+    }
+
+    if (value.startsWith("https://") || value.startsWith("http://")) {
+        return value
+    }
+
+    val websiteRegex = Regex("^(www\\.)?[A-Za-z0-9.-]+\\.[A-Za-z]{2,}(/.*)?$")
+    if (websiteRegex.matches(value)) {
+        return "https://$value"
+    }
+
+    return null
+}
 
 @Composable
 fun ResumeApp(
@@ -366,9 +397,14 @@ private fun StudyScreen(resources: List<StudyResource>) {
 
 @Composable
 private fun StudyResourceCard(resource: StudyResource) {
+    val uriHandler = LocalUriHandler.current
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable {
+                visitStudyResource(resource, uriHandler::openUri)
+            }
             .background(MaterialTheme.colorScheme.surface)
             .border(1.dp, MaterialTheme.colorScheme.outline, RectangleShape)
             .padding(16.dp)
@@ -400,6 +436,14 @@ private fun StudyResourceCard(resource: StudyResource) {
             text = resource.description,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        HyperlinkText(
+            text = resource.link,
+            normalColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            linkColor = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.bodySmall,
+            onOpenLink = uriHandler::openUri
         )
         Spacer(modifier = Modifier.height(16.dp))
         Box(
@@ -466,14 +510,24 @@ private fun ProjectCard(project: Project) {
 
 @Composable
 private fun ContactScreen(profile: ResumeProfileData) {
+    val uriHandler = LocalUriHandler.current
+
     Column(
         modifier = Modifier.fillMaxSize()
     ) {
         HeaderSection(profile)
         Spacer(modifier = Modifier.height(24.dp))
         SectionDivider("Contact Info")
-        ContactItem(Icons.Default.Email, profile.email)
-        ContactItem(Icons.Default.Work, profile.linkedInUrl)
+        ContactItem(
+            icon = Icons.Default.Email,
+            text = profile.email,
+            onOpenLink = uriHandler::openUri
+        )
+        ContactItem(
+            icon = Icons.Default.Work,
+            text = profile.linkedInUrl,
+            onOpenLink = uriHandler::openUri
+        )
         Spacer(modifier = Modifier.height(32.dp))
         Box(
             modifier = Modifier
@@ -493,10 +547,23 @@ private fun ContactScreen(profile: ResumeProfileData) {
 }
 
 @Composable
-private fun ContactItem(icon: ImageVector, text: String) {
+private fun ContactItem(
+    icon: ImageVector,
+    text: String,
+    onOpenLink: (String) -> Unit
+) {
+    val linkTarget = linkTargetFor(text)
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(
+                if (linkTarget != null) {
+                    Modifier.clickable { onOpenLink(linkTarget) }
+                } else {
+                    Modifier
+                }
+            )
             .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -510,7 +577,12 @@ private fun ContactItem(icon: ImageVector, text: String) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface
+            color = if (linkTarget != null) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
+            textDecoration = if (linkTarget != null) TextDecoration.Underline else null
         )
     }
 }
@@ -530,6 +602,7 @@ internal fun resumeContentPadding(
 
 @Composable
 private fun HeaderSection(profile: ResumeProfileData) {
+    val uriHandler = LocalUriHandler.current
     val isDark = MaterialTheme.colorScheme.primary == DarkTealPrimary
     val headerBackground = if (isDark) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.secondary
     val headerTextColor = if (isDark) MaterialTheme.colorScheme.onSurface else Color.White
@@ -572,12 +645,37 @@ private fun HeaderSection(profile: ResumeProfileData) {
             color = subTextColor,
             style = MaterialTheme.typography.bodySmall
         )
-        Text(
+        HyperlinkText(
             text = profile.linkedInUrl,
-            color = subTextColor,
-            style = MaterialTheme.typography.bodySmall
+            normalColor = subTextColor,
+            linkColor = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.bodySmall,
+            onOpenLink = uriHandler::openUri
         )
     }
+}
+
+@Composable
+private fun HyperlinkText(
+    text: String,
+    normalColor: Color,
+    linkColor: Color,
+    style: androidx.compose.ui.text.TextStyle,
+    onOpenLink: (String) -> Unit
+) {
+    val linkTarget = linkTargetFor(text)
+
+    Text(
+        text = text,
+        modifier = if (linkTarget != null) {
+            Modifier.clickable { onOpenLink(linkTarget) }
+        } else {
+            Modifier
+        },
+        color = if (linkTarget != null) linkColor else normalColor,
+        style = style,
+        textDecoration = if (linkTarget != null) TextDecoration.Underline else null
+    )
 }
 
 @Composable
