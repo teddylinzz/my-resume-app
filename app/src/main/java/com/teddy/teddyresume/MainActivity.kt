@@ -1,6 +1,7 @@
 package com.teddy.teddyresume
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -34,7 +35,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.FlashOn
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Work
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +45,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,15 +56,23 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
 import com.teddy.teddyresume.ui.theme.MyResumeTheme
 import com.teddy.teddyresume.ui.theme.DarkTealPrimary
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.jsoup.Jsoup
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -83,8 +95,55 @@ enum class ResumeScreen(val title: String, val icon: ImageVector) {
     Experience("Experience", Icons.Default.Work),
     Skills("Skills", Icons.Default.FlashOn),
     Projects("Projects", Icons.Default.Code),
+    Study("Study", Icons.Default.School),
     Contact("Contact", Icons.Default.Email)
 }
+
+data class StudyResource(
+    val title: String,
+    val category: String,
+    val description: String,
+    val link: String,
+    val imageUrl: String
+)
+
+val StudyResources = listOf(
+    StudyResource(
+        title = "Android Developers Blog",
+        category = "Official News",
+        description = "The latest news and announcements from the Android team at Google.",
+        link = "https://android-developers.googleblog.com/",
+        imageUrl = "https://developer.android.com/static/images/social/android-developers.png"
+    ),
+    StudyResource(
+        title = "Android Developers Documentation",
+        category = "Official Docs",
+        description = "Modern Android development guides, samples, and API references.",
+        link = "https://developer.android.com/",
+        imageUrl = "https://developer.android.com/static/images/social/android-developers.png"
+    ),
+    StudyResource(
+        title = "Kotlin Blog",
+        category = "Language",
+        description = "Official blog for the Kotlin programming language, covering multiplatform and Android updates.",
+        link = "https://blog.jetbrains.com/kotlin/",
+        imageUrl = "https://kotlinlang.org/assets/images/twitter-card.png"
+    ),
+    StudyResource(
+        title = "Android Weekly",
+        category = "Newsletter",
+        description = "A free weekly newsletter that helps you stay cutting-edge with Android development.",
+        link = "https://androidweekly.net/",
+        imageUrl = "https://androidweekly.net/assets/logo-b2585243884814d95b058729517173e9d891632832811776c5b9671d1877660a.png"
+    ),
+    StudyResource(
+        title = "Medium - Android Developers",
+        category = "Community",
+        description = "In-depth articles from the Google engineers working on the Android framework.",
+        link = "https://medium.com/androiddevelopers",
+        imageUrl = "https://miro.medium.com/v2/resize:fit:1200/1*6ov000K6qZ95u4q2uN2LpA.png"
+    )
+)
 
 @Composable
 fun ResumeApp(
@@ -112,6 +171,7 @@ fun ResumeApp(
                 ResumeScreen.Experience -> ExperienceScreen(profile)
                 ResumeScreen.Skills -> SkillsScreen(profile.skills)
                 ResumeScreen.Projects -> ProjectsScreen(profile.projects)
+                ResumeScreen.Study -> StudyScreen(StudyResources)
                 ResumeScreen.Contact -> ContactScreen(profile)
             }
         }
@@ -157,7 +217,7 @@ private fun BottomNavBar(
                             selected = isSelected,
                             onClick = { onScreenSelected(screen) }
                         )
-                        .padding(8.dp),
+                        .padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
@@ -173,7 +233,9 @@ private fun BottomNavBar(
                         style = MaterialTheme.typography.labelSmall,
                         color = contentColor,
                         fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -266,6 +328,93 @@ private fun ProjectsScreen(projects: List<Project>) {
         }
         items(projects) { project ->
             ProjectCard(project)
+        }
+    }
+}
+
+@Composable
+private fun StudyScreen(resources: List<StudyResource>) {
+    LazyColumn(
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        item {
+            Text(
+                text = "Android Study",
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "A curated list of my primary resources for staying updated with the Android ecosystem.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+            HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.secondary)
+        }
+
+        items(resources) { resource ->
+            StudyResourceCard(resource)
+        }
+        
+        item {
+            Spacer(modifier = Modifier.height(20.dp))
+        }
+    }
+}
+
+@Composable
+private fun StudyResourceCard(resource: StudyResource) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, RectangleShape)
+            .padding(16.dp)
+    ) {
+        AsyncImage(
+            model = resource.imageUrl,
+            contentDescription = null,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(140.dp)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentScale = ContentScale.Fit
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = resource.category.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = resource.title,
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = resource.description,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.primary)
+                .padding(vertical = 12.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "VISIT WEBSITE",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onPrimary,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }
