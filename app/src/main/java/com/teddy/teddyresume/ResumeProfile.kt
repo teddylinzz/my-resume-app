@@ -14,22 +14,32 @@ data class Education(
     val period: String
 )
 
+data class Project(
+    val title: String,
+    val category: String,
+    val description: String,
+    val imageUrl: String = ""
+)
+
 data class ResumeProfileData(
     val name: String,
     val title: String,
     val location: String,
+    val email: String,
     val linkedInUrl: String,
     val summary: String,
     val strengths: List<String>,
     val skills: List<String>,
     val experience: List<Experience>,
-    val education: Education
+    val education: Education,
+    val projects: List<Project> = emptyList()
 )
 
 val ResumeProfile = ResumeProfileData(
     name = "Teddy Lin",
     title = "Android Developer",
     location = "Taoyuan City, Taiwan",
+    email = "teddy.lin@example.com",
     linkedInUrl = "linkedin.com/in/teddy-lin-2945855a",
     summary = "Experienced Android developer with 10+ years of industry experience. Skilled in software architecture, team management, and performance optimization.",
     strengths = listOf(
@@ -92,33 +102,28 @@ val ResumeProfile = ResumeProfileData(
                 "Created Jenkins jobs for beta APK distribution and scheduled daily tester builds.",
                 "Built native libraries and analyzed performance issues such as ANR and OOM."
             )
-        ),
-        Experience(
-            role = "Android Developer",
-            company = "LangLive",
-            period = "Nov 2017 - Sep 2019",
-            location = "Taipei-Keelung Metropolitan Area",
-            highlights = listOf(
-                "Built a new Android app from scratch and rolled it out to Google Play.",
-                "Developed features while communicating closely with UI and UX partners.",
-                "Designed architecture for complicated functions."
-            )
-        ),
-        Experience(
-            role = "Android Developer",
-            company = "migme",
-            period = "Mar 2015 - Mar 2017",
-            location = "Taiwan",
-            highlights = listOf(
-                "Rewrote a WAP-based app into a native Android app.",
-                "Tuned web socket performance for a social platform with up to 40M MAU.",
-                "Developed chat, feed, gifting, and story-sharing features."
-            )
         )
     ),
     education = Education(
         school = "Tamkang University",
         degree = "Master's degree, Department of Information Technology and Communications",
         period = "2008 - 2010"
+    ),
+    projects = listOf(
+        Project(
+            title = "Echo Chamber",
+            category = "Generative System",
+            description = "An interactive audio-visual installation that translates crowd noise into fluid, real-time light sculptures."
+        ),
+        Project(
+            title = "Neural Loom",
+            category = "Hardware Interface",
+            description = "A tactile control panel designed for weaving intricate electronic textiles using haptic feedback."
+        ),
+        Project(
+            title = "Data Monolith",
+            category = "Data Visualization",
+            description = "A web-GL based exploration tool for navigating massive datasets through architectural metaphors."
+        )
     )
 )

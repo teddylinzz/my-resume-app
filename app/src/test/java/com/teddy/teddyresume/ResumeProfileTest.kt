@@ -26,9 +26,7 @@ class ResumeProfileTest {
                 "Android Team Lead",
                 "Senior Android Developer",
                 "Senior Android Engineer",
-                "Senior Android Developer",
-                "Android Developer",
-                "Android Developer"
+                "Senior Android Developer"
             ),
             roles
         )

@@ -1,14 +1,16 @@
 package com.teddy.teddyresume
 
 import android.os.Bundle
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,35 +18,49 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.FlashOn
+import androidx.compose.material.icons.filled.Work
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.teddy.teddyresume.ui.theme.MyResumeTheme
+import com.teddy.teddyresume.ui.theme.DarkTealPrimary
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,36 +79,290 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+enum class ResumeScreen(val title: String, val icon: ImageVector) {
+    Experience("Experience", Icons.Default.Work),
+    Skills("Skills", Icons.Default.FlashOn),
+    Projects("Projects", Icons.Default.Code),
+    Contact("Contact", Icons.Default.Email)
+}
+
 @Composable
 fun ResumeApp(
     profile: ResumeProfileData = ResumeProfile
 ) {
+    var currentScreen by remember { mutableStateOf(ResumeScreen.Experience) }
     val layoutDirection = LocalLayoutDirection.current
-    val contentPadding = resumeContentPadding(
-        safeDrawingPadding = WindowInsets.safeDrawing.asPaddingValues(),
-        layoutDirection = layoutDirection
-    )
+    
+    Scaffold(
+        bottomBar = {
+            BottomNavBar(
+                currentScreen = currentScreen,
+                onScreenSelected = { currentScreen = it }
+            )
+        },
+        contentWindowInsets = WindowInsets.safeDrawing
+    ) { innerPadding ->
+        val contentPadding = resumeContentPadding(
+            safeDrawingPadding = innerPadding,
+            layoutDirection = layoutDirection
+        )
 
+        Box(modifier = Modifier.padding(contentPadding)) {
+            when (currentScreen) {
+                ResumeScreen.Experience -> ExperienceScreen(profile)
+                ResumeScreen.Skills -> SkillsScreen(profile.skills)
+                ResumeScreen.Projects -> ProjectsScreen(profile.projects)
+                ResumeScreen.Contact -> ContactScreen(profile)
+            }
+        }
+    }
+}
+
+@Composable
+private fun BottomNavBar(
+    currentScreen: ResumeScreen,
+    onScreenSelected: (ResumeScreen) -> Unit
+) {
+    Column {
+        HorizontalDivider(
+            thickness = 2.dp,
+            color = MaterialTheme.colorScheme.secondary
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(80.dp)
+                .background(MaterialTheme.colorScheme.background),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ResumeScreen.entries.forEach { screen ->
+                val isSelected = screen == currentScreen
+                val backgroundColor = if (isSelected) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    Color.Transparent
+                }
+                val contentColor = if (isSelected) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.secondary
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .background(backgroundColor)
+                        .selectable(
+                            selected = isSelected,
+                            onClick = { onScreenSelected(screen) }
+                        )
+                        .padding(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = screen.icon,
+                        contentDescription = screen.title,
+                        tint = contentColor,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = screen.title.uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = contentColor,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExperienceScreen(profile: ResumeProfileData) {
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize()
     ) {
-        item { HeaderSection(profile) }
-        item { SummarySection(profile) }
-        item { SkillSection(profile.skills) }
         item {
-            SectionTitle(
-                title = "Experience",
-                subtitle = "${profile.experience.size} roles since 2015"
+            Text(
+                text = "Professional Experience",
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = profile.summary,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+            SectionDivider("Experience")
+        }
+        itemsIndexed(profile.experience) { index, experience ->
+            ExperienceItem(
+                experience = experience,
+                isLast = index == profile.experience.lastIndex
             )
         }
-        items(profile.experience) { experience ->
-            ExperienceCard(experience)
+        item {
+            SectionDivider("Education")
+            EducationSection(profile.education)
+            Spacer(modifier = Modifier.height(20.dp))
         }
-        item { EducationSection(profile.education) }
+    }
+}
+
+@Composable
+private fun SkillsScreen(skills: List<String>) {
+    LazyColumn(
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        item {
+            Text(
+                text = "Skills & Expertise",
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "A breakdown of my technical capabilities and creative arsenal.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+            SectionDivider("Technical Stack")
+        }
+        item {
+            SkillSection(skills)
+        }
+    }
+}
+
+@Composable
+private fun ProjectsScreen(projects: List<Project>) {
+    LazyColumn(
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        item {
+            Text(
+                text = "Featured Projects",
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "A selection of recent work spanning digital installations, generative systems, and experimental interfaces.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.secondary)
+        }
+        items(projects) { project ->
+            ProjectCard(project)
+        }
+    }
+}
+
+@Composable
+private fun ProjectCard(project: Project) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, RectangleShape)
+            .padding(16.dp)
+    ) {
+        Text(
+            text = project.category.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = project.title,
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = project.description,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.primary)
+                .padding(vertical = 12.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "VIEW CASE STUDY",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onPrimary,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+private fun ContactScreen(profile: ResumeProfileData) {
+    Column(
+        modifier = Modifier.fillMaxSize()
+    ) {
+        HeaderSection(profile)
+        Spacer(modifier = Modifier.height(24.dp))
+        SectionDivider("Contact Info")
+        ContactItem(Icons.Default.Email, profile.email)
+        ContactItem(Icons.Default.Work, profile.linkedInUrl)
+        Spacer(modifier = Modifier.height(32.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.primary)
+                .padding(vertical = 16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "DOWNLOAD RESUME",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onPrimary,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+private fun ContactItem(icon: ImageVector, text: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(modifier = Modifier.width(16.dp))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }
 
@@ -111,119 +381,106 @@ internal fun resumeContentPadding(
 
 @Composable
 private fun HeaderSection(profile: ResumeProfileData) {
-    val accent = Brush.linearGradient(
-        colors = listOf(
-            Color(0xFF0F766E),
-            Color(0xFF2563EB)
-        )
-    )
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
+    val isDark = MaterialTheme.colorScheme.primary == DarkTealPrimary
+    val headerBackground = if (isDark) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.secondary
+    val headerTextColor = if (isDark) MaterialTheme.colorScheme.onSurface else Color.White
+    val subTextColor = if (isDark) MaterialTheme.colorScheme.onSurfaceVariant else Color.White.copy(alpha = 0.7f)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(headerBackground)
+            .padding(24.dp)
     ) {
-        Column(
+        Box(
             modifier = Modifier
-                .background(accent)
-                .padding(24.dp)
+                .size(64.dp)
+                .background(MaterialTheme.colorScheme.primary)
+                .padding(2.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.18f))
-            ) {
-                Text(
-                    text = "TL",
-                    modifier = Modifier.padding(17.dp),
-                    color = Color.White,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-            Spacer(modifier = Modifier.height(18.dp))
             Text(
-                text = profile.name,
-                color = Color.White,
-                style = MaterialTheme.typography.headlineLarge,
+                text = profile.name.split(" ").map { it.first() }.joinToString(""),
+                color = MaterialTheme.colorScheme.onPrimary,
+                style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
             )
-            Text(
-                text = profile.title,
-                color = Color.White.copy(alpha = 0.92f),
-                style = MaterialTheme.typography.titleLarge
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = "${profile.location} · ${profile.linkedInUrl}",
-                color = Color.White.copy(alpha = 0.84f),
-                style = MaterialTheme.typography.bodyMedium
-            )
         }
+        Spacer(modifier = Modifier.height(24.dp))
+        Text(
+            text = profile.name,
+            color = headerTextColor,
+            style = MaterialTheme.typography.headlineLarge
+        )
+        Text(
+            text = profile.title.uppercase(),
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.labelLarge
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = profile.location,
+            color = subTextColor,
+            style = MaterialTheme.typography.bodySmall
+        )
+        Text(
+            text = profile.linkedInUrl,
+            color = subTextColor,
+            style = MaterialTheme.typography.bodySmall
+        )
     }
 }
 
 @Composable
 private fun SummarySection(profile: ResumeProfileData) {
-    ResumeCard {
-        SectionTitle(title = "About", subtitle = "LinkedIn summary")
+    Column(modifier = Modifier.padding(vertical = 8.dp)) {
         Text(
             text = profile.summary,
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurface
         )
-        Spacer(modifier = Modifier.height(12.dp))
-        profile.strengths.chunked(2).forEach { rowSkills ->
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                rowSkills.forEach { strength ->
-                    Text(
-                        text = strength,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(MaterialTheme.colorScheme.secondaryContainer)
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-        }
+    }
+}
+
+@Composable
+private fun SectionDivider(title: String) {
+    Column(modifier = Modifier.padding(top = 28.dp, bottom = 12.dp)) {
+        Text(
+            text = title.uppercase(),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        HorizontalDivider(
+            thickness = 2.dp,
+            color = MaterialTheme.colorScheme.secondary
+        )
     }
 }
 
 @Composable
 private fun SkillSection(skills: List<String>) {
-    ResumeCard {
-        SectionTitle(title = "Skills", subtitle = "Core Android stack")
-        skills.chunked(2).forEach { rowSkills ->
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                rowSkills.forEach { skill ->
-                    AssistChip(
-                        onClick = {},
-                        label = {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            skills.chunked(2).forEach { rowSkills ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    rowSkills.forEach { skill ->
+                        Box(
+                            modifier = Modifier
+                                .border(1.dp, MaterialTheme.colorScheme.primary, RectangleShape)
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
                             Text(
                                 text = skill,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
                             )
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                if (rowSkills.size == 1) {
-                    Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
                 }
             }
         }
@@ -231,44 +488,92 @@ private fun SkillSection(skills: List<String>) {
 }
 
 @Composable
-private fun ExperienceCard(experience: Experience) {
-    ResumeCard {
-        Text(
-            text = experience.role,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = experience.company,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.SemiBold
-        )
-        Text(
-            text = "${experience.period} · ${experience.location}",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        experience.highlights.forEach { highlight ->
-            Text(
-                text = "- $highlight",
-                modifier = Modifier.padding(bottom = 6.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+private fun ExperienceItem(experience: Experience, isLast: Boolean) {
+    val lineColor = MaterialTheme.colorScheme.primary
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.width(24.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .background(MaterialTheme.colorScheme.primary)
             )
+            if (!isLast) {
+                Canvas(modifier = Modifier.fillMaxHeight().weight(1f)) {
+                    drawLine(
+                        color = lineColor,
+                        start = Offset(size.width / 2, 0f),
+                        end = Offset(size.width / 2, size.height),
+                        strokeWidth = 2.dp.toPx()
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Column(modifier = Modifier.padding(bottom = 24.dp)) {
+            Text(
+                text = experience.period.uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = experience.role,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = experience.company,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            experience.highlights.forEach { highlight ->
+                Row(modifier = Modifier.padding(bottom = 4.dp)) {
+                    Text(
+                        text = "•",
+                        modifier = Modifier.width(16.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = highlight,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
 private fun EducationSection(education: Education) {
-    ResumeCard {
-        SectionTitle(title = "Education", subtitle = education.period)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, RectangleShape)
+            .padding(16.dp)
+    ) {
+        Text(
+            text = education.period,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary
+        )
         Text(
             text = education.school,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface
         )
         Text(
             text = education.degree,
@@ -278,45 +583,18 @@ private fun EducationSection(education: Education) {
     }
 }
 
-@Composable
-private fun SectionTitle(title: String, subtitle: String) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-    }
-}
-
-@Composable
-private fun ResumeCard(content: @Composable ColumnScope.() -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            content = content
-        )
-    }
-}
-
-@Preview(showBackground = true)
+@Preview(showBackground = true, backgroundColor = 0xFFF9F9F7)
 @Composable
 fun DefaultPreview() {
-    MyResumeTheme(dynamicColor = false) {
+    MyResumeTheme(darkTheme = false) {
+        ResumeApp()
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF121414)
+@Composable
+fun DarkPreview() {
+    MyResumeTheme(darkTheme = true) {
         ResumeApp()
     }
 }
