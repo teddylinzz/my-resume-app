@@ -32,15 +32,28 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.FlashOn
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,9 +62,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -73,12 +88,17 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MyResumeTheme {
+            var isDarkMode by remember { mutableStateOf(false) }
+            
+            MyResumeTheme(darkTheme = isDarkMode) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    ResumeApp()
+                    ResumeApp(
+                        isDarkMode = isDarkMode,
+                        onDarkModeChange = { isDarkMode = it }
+                    )
                 }
             }
         }
@@ -89,7 +109,8 @@ enum class ResumeScreen(val title: String, val icon: ImageVector) {
     Experience("Experience", Icons.Default.Work),
     Skills("Skills", Icons.Default.FlashOn),
     Study("Study", Icons.Default.School),
-    Contact("Contact", Icons.Default.Email)
+    Contact("Contact", Icons.Default.Email),
+    Settings("Settings", Icons.Default.Settings)
 }
 
 data class StudyResource(
@@ -168,12 +189,19 @@ internal fun linkTargetFor(text: String): String? {
 
 @Composable
 fun ResumeApp(
-    profile: ResumeProfileData = ResumeProfile
+    profile: ResumeProfileData = ResumeProfile,
+    isDarkMode: Boolean,
+    onDarkModeChange: (Boolean) -> Unit
 ) {
     var currentScreen by remember { mutableStateOf(ResumeScreen.Experience) }
     val layoutDirection = LocalLayoutDirection.current
     
     Scaffold(
+        topBar = {
+            if (currentScreen == ResumeScreen.Settings) {
+                SettingsTopAppBar()
+            }
+        },
         bottomBar = {
             BottomNavBar(
                 currentScreen = currentScreen,
@@ -193,8 +221,327 @@ fun ResumeApp(
                 ResumeScreen.Skills -> SkillsScreen(profile.skills)
                 ResumeScreen.Study -> StudyScreen(StudyResources)
                 ResumeScreen.Contact -> ContactScreen(profile)
+                ResumeScreen.Settings -> SettingsScreen(
+                    isDarkMode = isDarkMode,
+                    onDarkModeChange = onDarkModeChange
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun SettingsTopAppBar() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(64.dp)
+            .background(MaterialTheme.colorScheme.secondary)
+            .padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(
+                imageVector = Icons.Default.Terminal,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.size(24.dp)
+            )
+            Text(
+                text = "ALEX RIVERA",
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        IconButton(onClick = { }) {
+            Icon(
+                imageVector = Icons.Default.Share,
+                contentDescription = "Share",
+                tint = MaterialTheme.colorScheme.primaryContainer
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsScreen(
+    isDarkMode: Boolean,
+    onDarkModeChange: (Boolean) -> Unit
+) {
+    var selectedLanguage by remember { mutableStateOf("ENGLISH") }
+
+    LazyColumn(
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        item {
+            Column(modifier = Modifier.padding(top = 8.dp)) {
+                Text(
+                    text = "System Configuration",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Box(modifier = Modifier
+                    .width(48.dp)
+                    .height(4.dp)
+                    .background(MaterialTheme.colorScheme.primary))
+                Spacer(modifier = Modifier.height(24.dp))
+                Text(
+                    text = "Settings",
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+        }
+
+        item {
+            Text(
+                text = "GENERAL",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.secondary,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RectangleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(Icons.Default.Language, null, tint = MaterialTheme.colorScheme.primary)
+                    Text("Language", style = MaterialTheme.typography.bodyLarge)
+                }
+                
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LanguageButton(
+                        text = "ENGLISH",
+                        isSelected = selectedLanguage == "ENGLISH",
+                        onClick = { selectedLanguage = "ENGLISH" },
+                        modifier = Modifier.weight(1f)
+                    )
+                    LanguageButton(
+                        text = "JAPANESE",
+                        isSelected = selectedLanguage == "JAPANESE",
+                        onClick = { selectedLanguage = "JAPANESE" },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RectangleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(Icons.Default.Contrast, null, tint = MaterialTheme.colorScheme.primary)
+                    Text("Interface Theme", style = MaterialTheme.typography.bodyLarge)
+                }
+                
+                Row(
+                    modifier = Modifier
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RectangleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    ThemeOptionButton(
+                        text = "LIGHT",
+                        isSelected = !isDarkMode,
+                        onClick = { onDarkModeChange(false) }
+                    )
+                    ThemeOptionButton(
+                        text = "DARK",
+                        isSelected = isDarkMode,
+                        onClick = { onDarkModeChange(true) }
+                    )
+                }
+            }
+        }
+
+        item {
+            Text(
+                text = "ADVANCED",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.secondary,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RectangleShape)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+            ) {
+                AdvancedMenuItem(icon = Icons.Default.Terminal, title = "Debug Logs")
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                AdvancedMenuItem(icon = Icons.Default.Storage, title = "Data Management")
+            }
+        }
+
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(2.dp, MaterialTheme.colorScheme.primaryContainer, RectangleShape)
+                    .background(MaterialTheme.colorScheme.onPrimaryContainer)
+                    .padding(16.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Column {
+                        Text(
+                            text = "CORE ENGINE",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Status: Stable Interface Active",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.surface,
+                            modifier = Modifier.alpha(0.8f)
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Default.FlashOn,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+                LinearProgressIndicator(
+                    progress = { 0.88f },
+                    modifier = Modifier.fillMaxWidth().height(4.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f),
+                    strokeCap = StrokeCap.Butt
+                )
+            }
+        }
+
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 16.dp)
+            ) {
+                HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.secondary)
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "v1.2.0",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .background(MaterialTheme.colorScheme.secondary)
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Text("GitHub", style = MaterialTheme.typography.labelSmall)
+                        Text("LinkedIn", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "© 2024 ALEX RIVERA • CREATIVE TECHNOLOGIST",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+                Spacer(modifier = Modifier.height(40.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun LanguageButton(
+    text: String,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
+            .border(2.dp, if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RectangleShape)
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (isSelected) {
+                Icon(Icons.Default.CheckCircle, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.secondary,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+private fun ThemeOptionButton(
+    text: String,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.secondary,
+        modifier = Modifier
+            .background(if (isSelected) MaterialTheme.colorScheme.surface else Color.Transparent)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+    )
+}
+
+@Composable
+private fun AdvancedMenuItem(
+    icon: ImageVector,
+    title: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { }
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.secondary)
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+        }
+        Icon(Icons.AutoMirrored.Filled.ArrowForwardIos, null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(16.dp))
     }
 }
 
@@ -751,7 +1098,7 @@ private fun EducationSection(education: Education) {
 @Composable
 fun DefaultPreview() {
     MyResumeTheme(darkTheme = false) {
-        ResumeApp()
+        ResumeApp(isDarkMode = false, onDarkModeChange = {})
     }
 }
 
@@ -759,6 +1106,6 @@ fun DefaultPreview() {
 @Composable
 fun DarkPreview() {
     MyResumeTheme(darkTheme = true) {
-        ResumeApp()
+        ResumeApp(isDarkMode = true, onDarkModeChange = {})
     }
 }
