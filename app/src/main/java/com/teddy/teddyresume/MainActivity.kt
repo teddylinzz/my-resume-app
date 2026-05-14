@@ -1,7 +1,6 @@
 package com.teddy.teddyresume
 
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -33,12 +32,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Work
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,7 +43,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,14 +64,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.teddy.teddyresume.ui.theme.MyResumeTheme
 import com.teddy.teddyresume.ui.theme.DarkTealPrimary
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.jsoup.Jsoup
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -97,7 +88,6 @@ class MainActivity : ComponentActivity() {
 enum class ResumeScreen(val title: String, val icon: ImageVector) {
     Experience("Experience", Icons.Default.Work),
     Skills("Skills", Icons.Default.FlashOn),
-    Projects("Projects", Icons.Default.Code),
     Study("Study", Icons.Default.School),
     Contact("Contact", Icons.Default.Email)
 }
@@ -201,7 +191,6 @@ fun ResumeApp(
             when (currentScreen) {
                 ResumeScreen.Experience -> ExperienceScreen(profile)
                 ResumeScreen.Skills -> SkillsScreen(profile.skills)
-                ResumeScreen.Projects -> ProjectsScreen(profile.projects)
                 ResumeScreen.Study -> StudyScreen(StudyResources)
                 ResumeScreen.Contact -> ContactScreen(profile)
             }
@@ -337,33 +326,6 @@ private fun SkillsScreen(skills: List<String>) {
 }
 
 @Composable
-private fun ProjectsScreen(projects: List<Project>) {
-    LazyColumn(
-        verticalArrangement = Arrangement.spacedBy(24.dp),
-        modifier = Modifier.fillMaxSize()
-    ) {
-        item {
-            Text(
-                text = "Featured Projects",
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "A selection of recent work spanning digital installations, generative systems, and experimental interfaces.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.secondary)
-        }
-        items(projects) { project ->
-            ProjectCard(project)
-        }
-    }
-}
-
-@Composable
 private fun StudyScreen(resources: List<StudyResource>) {
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -455,51 +417,6 @@ private fun StudyResourceCard(resource: StudyResource) {
         ) {
             Text(
                 text = "VISIT WEBSITE",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimary,
-                fontWeight = FontWeight.Bold
-            )
-        }
-    }
-}
-
-@Composable
-private fun ProjectCard(project: Project) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RectangleShape)
-            .padding(16.dp)
-    ) {
-        Text(
-            text = project.category.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = project.title,
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = project.description,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.primary)
-                .padding(vertical = 12.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "VIEW CASE STUDY",
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onPrimary,
                 fontWeight = FontWeight.Bold

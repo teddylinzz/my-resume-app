@@ -14,13 +14,6 @@ data class Education(
     val period: String
 )
 
-data class Project(
-    val title: String,
-    val category: String,
-    val description: String,
-    val imageUrl: String = ""
-)
-
 data class ResumeProfileData(
     val name: String,
     val title: String,
@@ -31,8 +24,7 @@ data class ResumeProfileData(
     val strengths: List<String>,
     val skills: List<String>,
     val experience: List<Experience>,
-    val education: Education,
-    val projects: List<Project> = emptyList()
+    val education: Education
 )
 
 val ResumeProfile = ResumeProfileData(
@@ -108,22 +100,5 @@ val ResumeProfile = ResumeProfileData(
         school = "Tamkang University",
         degree = "Master's degree, Department of Information Technology and Communications",
         period = "2008 - 2010"
-    ),
-    projects = listOf(
-        Project(
-            title = "Echo Chamber",
-            category = "Generative System",
-            description = "An interactive audio-visual installation that translates crowd noise into fluid, real-time light sculptures."
-        ),
-        Project(
-            title = "Neural Loom",
-            category = "Hardware Interface",
-            description = "A tactile control panel designed for weaving intricate electronic textiles using haptic feedback."
-        ),
-        Project(
-            title = "Data Monolith",
-            category = "Data Visualization",
-            description = "A web-GL based exploration tool for navigating massive datasets through architectural metaphors."
-        )
     )
 )
