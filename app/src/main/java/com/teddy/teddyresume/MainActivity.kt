@@ -33,16 +33,16 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Contrast
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.HorizontalDivider
@@ -52,13 +52,12 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,12 +82,25 @@ import coil.compose.AsyncImage
 import com.teddy.teddyresume.ui.theme.MyResumeTheme
 import com.teddy.teddyresume.ui.theme.DarkTealPrimary
 
+private const val APP_PREFERENCES_NAME = "resume_settings"
+private const val SELECTED_LANGUAGE_KEY = "selected_language"
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
+            val preferences = remember {
+                getSharedPreferences(APP_PREFERENCES_NAME, MODE_PRIVATE)
+            }
             var isDarkMode by remember { mutableStateOf(false) }
+            var selectedLanguageName by rememberSaveable {
+                mutableStateOf(
+                    preferences.getString(SELECTED_LANGUAGE_KEY, AppLanguage.English.name)
+                        ?: AppLanguage.English.name
+                )
+            }
+            val selectedLanguage = languageFromName(selectedLanguageName)
             
             MyResumeTheme(darkTheme = isDarkMode) {
                 Surface(
@@ -97,7 +109,14 @@ class MainActivity : ComponentActivity() {
                 ) {
                     ResumeApp(
                         isDarkMode = isDarkMode,
-                        onDarkModeChange = { isDarkMode = it }
+                        onDarkModeChange = { isDarkMode = it },
+                        selectedLanguage = selectedLanguage,
+                        onLanguageChange = { language ->
+                            selectedLanguageName = language.name
+                            preferences.edit()
+                                .putString(SELECTED_LANGUAGE_KEY, language.name)
+                                .apply()
+                        }
                     )
                 }
             }
@@ -105,12 +124,20 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-enum class ResumeScreen(val title: String, val icon: ImageVector) {
-    Experience("Experience", Icons.Default.Work),
-    Skills("Skills", Icons.Default.FlashOn),
-    Study("Study", Icons.Default.School),
-    Contact("Contact", Icons.Default.Email),
-    Settings("Settings", Icons.Default.Settings)
+enum class ResumeScreen(val icon: ImageVector) {
+    Experience(Icons.Default.Work),
+    Skills(Icons.Default.FlashOn),
+    Study(Icons.Default.School),
+    Contact(Icons.Default.Email),
+    Settings(Icons.Default.Settings);
+
+    fun title(copy: AppCopy): String = when (this) {
+        Experience -> copy.experienceNav
+        Skills -> copy.skillsNav
+        Study -> copy.studyNav
+        Contact -> copy.contactNav
+        Settings -> copy.settingsNav
+    }
 }
 
 data class StudyResource(
@@ -191,21 +218,31 @@ internal fun linkTargetFor(text: String): String? {
 fun ResumeApp(
     profile: ResumeProfileData = ResumeProfile,
     isDarkMode: Boolean,
-    onDarkModeChange: (Boolean) -> Unit
+    onDarkModeChange: (Boolean) -> Unit,
+    selectedLanguage: AppLanguage = AppLanguage.English,
+    onLanguageChange: (AppLanguage) -> Unit = {}
 ) {
     var currentScreen by remember { mutableStateOf(ResumeScreen.Experience) }
+    val copy = appCopyFor(selectedLanguage)
+    val localizedProfile = if (profile == ResumeProfile) {
+        resumeProfileFor(selectedLanguage)
+    } else {
+        profile
+    }
+    val localizedStudyResources = studyResourcesFor(selectedLanguage)
     val layoutDirection = LocalLayoutDirection.current
     
     Scaffold(
         topBar = {
             if (currentScreen == ResumeScreen.Settings) {
-                SettingsTopAppBar()
+                SettingsTopAppBar(copy)
             }
         },
         bottomBar = {
             BottomNavBar(
                 currentScreen = currentScreen,
-                onScreenSelected = { currentScreen = it }
+                onScreenSelected = { currentScreen = it },
+                copy = copy
             )
         },
         contentWindowInsets = WindowInsets.safeDrawing
@@ -217,13 +254,16 @@ fun ResumeApp(
 
         Box(modifier = Modifier.padding(contentPadding)) {
             when (currentScreen) {
-                ResumeScreen.Experience -> ExperienceScreen(profile)
-                ResumeScreen.Skills -> SkillsScreen(profile.skills)
-                ResumeScreen.Study -> StudyScreen(StudyResources)
-                ResumeScreen.Contact -> ContactScreen(profile)
+                ResumeScreen.Experience -> ExperienceScreen(localizedProfile, copy)
+                ResumeScreen.Skills -> SkillsScreen(localizedProfile.skills, copy)
+                ResumeScreen.Study -> StudyScreen(localizedStudyResources, copy)
+                ResumeScreen.Contact -> ContactScreen(localizedProfile, copy)
                 ResumeScreen.Settings -> SettingsScreen(
                     isDarkMode = isDarkMode,
-                    onDarkModeChange = onDarkModeChange
+                    onDarkModeChange = onDarkModeChange,
+                    selectedLanguage = selectedLanguage,
+                    onLanguageSelected = onLanguageChange,
+                    copy = copy
                 )
             }
         }
@@ -231,7 +271,7 @@ fun ResumeApp(
 }
 
 @Composable
-private fun SettingsTopAppBar() {
+private fun SettingsTopAppBar(copy: AppCopy) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -249,7 +289,7 @@ private fun SettingsTopAppBar() {
                 modifier = Modifier.size(24.dp)
             )
             Text(
-                text = "ALEX RIVERA",
+                text = "TEDDY LIN",
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.primaryContainer,
                 fontWeight = FontWeight.Bold
@@ -258,7 +298,7 @@ private fun SettingsTopAppBar() {
         IconButton(onClick = { }) {
             Icon(
                 imageVector = Icons.Default.Share,
-                contentDescription = "Share",
+                contentDescription = copy.shareContentDescription,
                 tint = MaterialTheme.colorScheme.primaryContainer
             )
         }
@@ -268,10 +308,11 @@ private fun SettingsTopAppBar() {
 @Composable
 private fun SettingsScreen(
     isDarkMode: Boolean,
-    onDarkModeChange: (Boolean) -> Unit
+    onDarkModeChange: (Boolean) -> Unit,
+    selectedLanguage: AppLanguage,
+    onLanguageSelected: (AppLanguage) -> Unit,
+    copy: AppCopy
 ) {
-    var selectedLanguage by remember { mutableStateOf("ENGLISH") }
-
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(24.dp),
         modifier = Modifier.fillMaxSize()
@@ -279,7 +320,7 @@ private fun SettingsScreen(
         item {
             Column(modifier = Modifier.padding(top = 8.dp)) {
                 Text(
-                    text = "System Configuration",
+                    text = copy.settingsKicker,
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.secondary,
                     fontWeight = FontWeight.Bold
@@ -291,7 +332,7 @@ private fun SettingsScreen(
                     .background(MaterialTheme.colorScheme.primary))
                 Spacer(modifier = Modifier.height(24.dp))
                 Text(
-                    text = "Settings",
+                    text = copy.settingsTitle,
                     style = MaterialTheme.typography.headlineLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.ExtraBold
@@ -301,7 +342,7 @@ private fun SettingsScreen(
 
         item {
             Text(
-                text = "GENERAL",
+                text = copy.generalSection,
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.secondary,
                 fontWeight = FontWeight.Bold
@@ -318,20 +359,20 @@ private fun SettingsScreen(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(Icons.Default.Language, null, tint = MaterialTheme.colorScheme.primary)
-                    Text("Language", style = MaterialTheme.typography.bodyLarge)
+                    Text(copy.languageLabel, style = MaterialTheme.typography.bodyLarge)
                 }
                 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LanguageButton(
-                        text = "ENGLISH",
-                        isSelected = selectedLanguage == "ENGLISH",
-                        onClick = { selectedLanguage = "ENGLISH" },
+                        text = copy.englishLanguage,
+                        isSelected = selectedLanguage == AppLanguage.English,
+                        onClick = { onLanguageSelected(AppLanguage.English) },
                         modifier = Modifier.weight(1f)
                     )
                     LanguageButton(
-                        text = "JAPANESE",
-                        isSelected = selectedLanguage == "JAPANESE",
-                        onClick = { selectedLanguage = "JAPANESE" },
+                        text = copy.traditionalChineseLanguage,
+                        isSelected = selectedLanguage == AppLanguage.TraditionalChinese,
+                        onClick = { onLanguageSelected(AppLanguage.TraditionalChinese) },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -350,7 +391,7 @@ private fun SettingsScreen(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(Icons.Default.Contrast, null, tint = MaterialTheme.colorScheme.primary)
-                    Text("Interface Theme", style = MaterialTheme.typography.bodyLarge)
+                    Text(copy.interfaceThemeLabel, style = MaterialTheme.typography.bodyLarge)
                 }
                 
                 Row(
@@ -361,12 +402,12 @@ private fun SettingsScreen(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     ThemeOptionButton(
-                        text = "LIGHT",
+                        text = copy.lightTheme,
                         isSelected = !isDarkMode,
                         onClick = { onDarkModeChange(false) }
                     )
                     ThemeOptionButton(
-                        text = "DARK",
+                        text = copy.darkTheme,
                         isSelected = isDarkMode,
                         onClick = { onDarkModeChange(true) }
                     )
@@ -376,7 +417,7 @@ private fun SettingsScreen(
 
         item {
             Text(
-                text = "ADVANCED",
+                text = copy.advancedSection,
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.secondary,
                 fontWeight = FontWeight.Bold
@@ -389,9 +430,9 @@ private fun SettingsScreen(
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RectangleShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
             ) {
-                AdvancedMenuItem(icon = Icons.Default.Terminal, title = "Debug Logs")
+                AdvancedMenuItem(icon = Icons.Default.PictureAsPdf, title = copy.exportResumePdf)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                AdvancedMenuItem(icon = Icons.Default.Storage, title = "Data Management")
+                AdvancedMenuItem(icon = Icons.Default.DeleteSweep, title = copy.clearApplicationCache)
             }
         }
 
@@ -410,13 +451,13 @@ private fun SettingsScreen(
                 ) {
                     Column {
                         Text(
-                            text = "CORE ENGINE",
+                            text = copy.resumeEngineLabel,
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Status: Stable Interface Active",
+                            text = copy.resumeEngineStatus,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.surface,
                             modifier = Modifier.alpha(0.8f)
@@ -431,7 +472,7 @@ private fun SettingsScreen(
                 }
                 Spacer(modifier = Modifier.height(16.dp))
                 LinearProgressIndicator(
-                    progress = { 0.88f },
+                    progress = { 1.0f },
                     modifier = Modifier.fillMaxWidth().height(4.dp),
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f),
@@ -468,7 +509,7 @@ private fun SettingsScreen(
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "© 2024 ALEX RIVERA • CREATIVE TECHNOLOGIST",
+                    text = "© 2026 TEDDY LIN • ${copy.footerRole}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.secondary
                 )
@@ -548,7 +589,8 @@ private fun AdvancedMenuItem(
 @Composable
 private fun BottomNavBar(
     currentScreen: ResumeScreen,
-    onScreenSelected: (ResumeScreen) -> Unit
+    onScreenSelected: (ResumeScreen) -> Unit,
+    copy: AppCopy
 ) {
     Column {
         HorizontalDivider(
@@ -564,6 +606,7 @@ private fun BottomNavBar(
         ) {
             ResumeScreen.entries.forEach { screen ->
                 val isSelected = screen == currentScreen
+                val screenTitle = screen.title(copy)
                 val backgroundColor = if (isSelected) {
                     MaterialTheme.colorScheme.primaryContainer
                 } else {
@@ -590,13 +633,13 @@ private fun BottomNavBar(
                 ) {
                     Icon(
                         imageVector = screen.icon,
-                        contentDescription = screen.title,
+                        contentDescription = screenTitle,
                         tint = contentColor,
                         modifier = Modifier.size(24.dp)
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = screen.title.uppercase(),
+                        text = screenTitle.uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = contentColor,
                         fontWeight = FontWeight.Bold,
@@ -611,14 +654,14 @@ private fun BottomNavBar(
 }
 
 @Composable
-private fun ExperienceScreen(profile: ResumeProfileData) {
+private fun ExperienceScreen(profile: ResumeProfileData, copy: AppCopy) {
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize()
     ) {
         item {
             Text(
-                text = "Professional Experience",
+                text = copy.professionalExperienceTitle,
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -629,7 +672,7 @@ private fun ExperienceScreen(profile: ResumeProfileData) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(24.dp))
-            SectionDivider("Experience")
+            SectionDivider(copy.experienceSection)
         }
         itemsIndexed(profile.experience) { index, experience ->
             ExperienceItem(
@@ -638,7 +681,7 @@ private fun ExperienceScreen(profile: ResumeProfileData) {
             )
         }
         item {
-            SectionDivider("Education")
+            SectionDivider(copy.educationSection)
             EducationSection(profile.education)
             Spacer(modifier = Modifier.height(20.dp))
         }
@@ -646,25 +689,25 @@ private fun ExperienceScreen(profile: ResumeProfileData) {
 }
 
 @Composable
-private fun SkillsScreen(skills: List<String>) {
+private fun SkillsScreen(skills: List<String>, copy: AppCopy) {
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize()
     ) {
         item {
             Text(
-                text = "Skills & Expertise",
+                text = copy.skillsTitle,
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "A breakdown of my technical capabilities and creative arsenal.",
+                text = copy.skillsDescription,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(24.dp))
-            SectionDivider("Technical Stack")
+            SectionDivider(copy.technicalStackSection)
         }
         item {
             SkillSection(skills)
@@ -673,20 +716,20 @@ private fun SkillsScreen(skills: List<String>) {
 }
 
 @Composable
-private fun StudyScreen(resources: List<StudyResource>) {
+private fun StudyScreen(resources: List<StudyResource>, copy: AppCopy) {
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(24.dp),
         modifier = Modifier.fillMaxSize()
     ) {
         item {
             Text(
-                text = "Android Study",
+                text = copy.studyTitle,
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "A curated list of my primary resources for staying updated with the Android ecosystem.",
+                text = copy.studyDescription,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -695,7 +738,7 @@ private fun StudyScreen(resources: List<StudyResource>) {
         }
 
         items(resources) { resource ->
-            StudyResourceCard(resource)
+            StudyResourceCard(resource, copy)
         }
         
         item {
@@ -705,7 +748,7 @@ private fun StudyScreen(resources: List<StudyResource>) {
 }
 
 @Composable
-private fun StudyResourceCard(resource: StudyResource) {
+private fun StudyResourceCard(resource: StudyResource, copy: AppCopy) {
     val uriHandler = LocalUriHandler.current
 
     Column(
@@ -763,7 +806,7 @@ private fun StudyResourceCard(resource: StudyResource) {
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "VISIT WEBSITE",
+                text = copy.visitWebsite,
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onPrimary,
                 fontWeight = FontWeight.Bold
@@ -773,7 +816,7 @@ private fun StudyResourceCard(resource: StudyResource) {
 }
 
 @Composable
-private fun ContactScreen(profile: ResumeProfileData) {
+private fun ContactScreen(profile: ResumeProfileData, copy: AppCopy) {
     val uriHandler = LocalUriHandler.current
 
     Column(
@@ -781,7 +824,7 @@ private fun ContactScreen(profile: ResumeProfileData) {
     ) {
         HeaderSection(profile)
         Spacer(modifier = Modifier.height(24.dp))
-        SectionDivider("Contact Info")
+        SectionDivider(copy.contactInfoSection)
         ContactItem(
             icon = Icons.Default.Email,
             text = profile.email,
@@ -801,7 +844,7 @@ private fun ContactScreen(profile: ResumeProfileData) {
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "DOWNLOAD RESUME",
+                text = copy.downloadResume,
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onPrimary,
                 fontWeight = FontWeight.Bold
