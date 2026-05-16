@@ -292,6 +292,7 @@ fun ResumeApp(
                     onExportResume = exportCurrentResume
                 )
                 ResumeScreen.Settings -> SettingsScreen(
+                    profile = localizedProfile,
                     isDarkMode = isDarkMode,
                     onDarkModeChange = onDarkModeChange,
                     selectedLanguage = selectedLanguage,
@@ -341,6 +342,7 @@ private fun SettingsTopAppBar(copy: AppCopy) {
 
 @Composable
 private fun SettingsScreen(
+    profile: ResumeProfileData,
     isDarkMode: Boolean,
     onDarkModeChange: (Boolean) -> Unit,
     selectedLanguage: AppLanguage,
@@ -348,6 +350,8 @@ private fun SettingsScreen(
     onExportResume: () -> Unit,
     copy: AppCopy
 ) {
+    val uriHandler = LocalUriHandler.current
+
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(24.dp),
         modifier = Modifier.fillMaxSize()
@@ -542,8 +546,16 @@ private fun SettingsScreen(
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text("GitHub", style = MaterialTheme.typography.labelSmall)
-                        Text("LinkedIn", style = MaterialTheme.typography.labelSmall)
+                        FooterLink(
+                            text = "GitHub",
+                            url = profile.githubUrl,
+                            onOpenLink = uriHandler::openUri
+                        )
+                        FooterLink(
+                            text = "LinkedIn",
+                            url = profile.linkedInUrl,
+                            onOpenLink = uriHandler::openUri
+                        )
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -556,6 +568,23 @@ private fun SettingsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun FooterLink(
+    text: String,
+    url: String,
+    onOpenLink: (String) -> Unit
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.primary,
+        textDecoration = TextDecoration.Underline,
+        modifier = Modifier.clickable {
+            linkTargetFor(url)?.let(onOpenLink)
+        }
+    )
 }
 
 @Composable

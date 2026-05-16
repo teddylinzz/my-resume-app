@@ -19,6 +19,7 @@ data class ResumeProfileData(
     val title: String,
     val location: String,
     val email: String,
+    val githubUrl: String,
     val linkedInUrl: String,
     val summary: String,
     val strengths: List<String>,
@@ -32,6 +33,7 @@ val ResumeProfile = ResumeProfileData(
     title = "Android Developer",
     location = "Taoyuan City, Taiwan",
     email = "teddy.lin@example.com",
+    githubUrl = "https://github.com/teddylinzz",
     linkedInUrl = "linkedin.com/in/teddy-lin-2945855a",
     summary = "Experienced Android developer with 10+ years of industry experience. Skilled in software architecture, team management, and performance optimization.",
     strengths = listOf(

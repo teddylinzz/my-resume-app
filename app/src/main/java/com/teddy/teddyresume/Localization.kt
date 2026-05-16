@@ -125,6 +125,7 @@ val TraditionalChineseResumeProfile = ResumeProfileData(
     title = "Android 開發者",
     location = "台灣桃園市",
     email = "teddy.lin@example.com",
+    githubUrl = "https://github.com/teddylinzz",
     linkedInUrl = "linkedin.com/in/teddy-lin-2945855a",
     summary = "擁有 10 年以上產業經驗的 Android 開發者，熟悉軟體架構、團隊管理與效能最佳化。",
     strengths = listOf(

@@ -67,6 +67,7 @@ private fun writeResumePdf(
 
         writer.drawSection(copy.contactInfoSection)
         writer.drawBody(profile.email)
+        writer.drawBody(profile.githubUrl)
         writer.drawBody(profile.linkedInUrl)
 
         writer.finishPage()
