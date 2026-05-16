@@ -1,6 +1,7 @@
 package com.teddy.teddyresume
 
 import android.os.Bundle
+import java.io.File
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.ComponentActivity
@@ -142,6 +143,14 @@ enum class ResumeScreen(val icon: ImageVector) {
         Study -> copy.studyNav
         Contact -> copy.contactNav
         Settings -> copy.settingsNav
+    }
+}
+
+private fun clearAppCache(context: android.content.Context): Boolean {
+    return try {
+        context.cacheDir.deleteRecursively()
+    } catch (e: Exception) {
+        false
     }
 }
 
@@ -496,7 +505,18 @@ private fun SettingsScreen(
                     onClick = onExportResume
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                AdvancedMenuItem(icon = Icons.Default.DeleteSweep, title = copy.clearApplicationCache)
+                val context = LocalContext.current
+                AdvancedMenuItem(
+                    icon = Icons.Default.DeleteSweep,
+                    title = copy.clearApplicationCache,
+                    onClick = {
+                        if (clearAppCache(context)) {
+                            Toast.makeText(context, copy.clearCacheSuccess, Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(context, copy.clearCacheFailure, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                )
             }
         }
 

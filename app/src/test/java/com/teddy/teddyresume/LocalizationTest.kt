@@ -20,6 +20,8 @@ class LocalizationTest {
         assertEquals("語言", copy.languageLabel)
         assertEquals("介面主題", copy.interfaceThemeLabel)
         assertEquals("下載履歷", copy.downloadResume)
+        assertEquals("清除應用程式快取", copy.clearApplicationCache)
+        assertEquals("應用程式快取已清除。", copy.clearCacheSuccess)
     }
 
     @Test
