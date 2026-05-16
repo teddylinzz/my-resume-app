@@ -8,13 +8,13 @@ This project was developed as a co-working flow with AI. The app design was crea
 
 ## Screenshots
 
-| Experience | Skills | Study |
+| Experience | Skills | Study (AI) |
 | --- | --- | --- |
-| <img src="docs/screenshots/experience.png" alt="Experience screen" width="220"> | <img src="docs/screenshots/skills.png" alt="Skills screen" width="220"> | <img src="docs/screenshots/study.png" alt="Study screen" width="220"> |
+| <img src="docs/screenshots/experience.png" alt="Experience screen" width="220"> | <img src="docs/screenshots/skills.png" alt="Skills screen" width="220"> | <img src="docs/screenshots/study.png" alt="Study AI tab" width="220"> |
 
-| Settings | Dark Mode |
-| --- | --- |
-| <img src="docs/screenshots/settings.png" alt="Settings screen" width="220"> | <img src="docs/screenshots/dark-mode.png" alt="Dark mode experience screen" width="220"> |
+| Study (Android) | Settings | Dark Mode |
+| --- | --- | --- |
+| <img src="docs/screenshots/study_android.png" alt="Study Android tab" width="220"> | <img src="docs/screenshots/settings.png" alt="Settings screen" width="220"> | <img src="docs/screenshots/dark-mode.png" alt="Dark mode experience screen" width="220"> |
 
 ## Features
 
