@@ -33,6 +33,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
@@ -55,11 +57,15 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -87,6 +93,7 @@ import coil.compose.AsyncImage
 import com.teddy.teddyresume.ui.theme.MyResumeTheme
 import com.teddy.teddyresume.ui.theme.DarkTealPrimary
 import androidx.core.content.edit
+import kotlinx.coroutines.launch
 
 private const val APP_PREFERENCES_NAME = "resume_settings"
 private const val SELECTED_LANGUAGE_KEY = "selected_language"
@@ -719,41 +726,100 @@ private fun SkillsScreen(skills: List<String>, copy: AppCopy) {
 
 @Composable
 private fun StudyScreen(resources: List<StudyResource>, copy: AppCopy) {
-    val groupedResources = remember(resources) {
-        resources.groupBy { it.category }
+    val aiResources = remember(resources) {
+        resources.filter { it.category == "AI Cookbooks" || it.category == "AI 實戰手冊" }
     }
+    val androidResources = remember(resources) {
+        resources.filter { it.category != "AI Cookbooks" && it.category != "AI 實戰手冊" }
+    }
+    
+    val tabs = listOf("AI", "Android")
+    val pagerState = rememberPagerState(pageCount = { tabs.size })
+    val scope = rememberCoroutineScope()
 
-    LazyColumn(
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = Modifier.fillMaxSize()
-    ) {
-        item {
-            Column {
-                Text(
-                    text = copy.studyTitle,
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = copy.studyDescription,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Header
+        Column(modifier = Modifier.padding(bottom = 16.dp)) {
+            Text(
+                text = copy.studyTitle,
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = copy.studyDescription,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        TabRow(
+            selectedTabIndex = pagerState.currentPage,
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.primary,
+            divider = {},
+            indicator = { tabPositions ->
+                if (pagerState.currentPage < tabPositions.size) {
+                    Box(
+                        Modifier
+                            .tabIndicatorOffset(tabPositions[pagerState.currentPage])
+                            .height(4.dp)
+                            .background(MaterialTheme.colorScheme.primary)
+                    )
+                }
+            }
+        ) {
+            tabs.forEachIndexed { index, title ->
+                Tab(
+                    selected = pagerState.currentPage == index,
+                    onClick = {
+                        scope.launch {
+                            pagerState.animateScrollToPage(index)
+                        }
+                    },
+                    text = {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (pagerState.currentPage == index) FontWeight.Bold else FontWeight.Normal
+                        )
+                    }
                 )
             }
         }
 
-        groupedResources.forEach { (category, categoryResources) ->
-            item {
-                SectionDivider(category)
+        Spacer(modifier = Modifier.height(16.dp))
+
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.Top
+        ) { page ->
+            val pageResources = if (page == 0) aiResources else androidResources
+            val groupedPageResources = remember(pageResources) {
+                pageResources.groupBy { it.category }
             }
-            items(categoryResources) { resource ->
-                StudyResourceCard(resource, copy)
+            val sortedCategories = remember(groupedPageResources) {
+                groupedPageResources.keys.sorted()
             }
-        }
-        
-        item {
-            Spacer(modifier = Modifier.height(20.dp))
+
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                sortedCategories.forEach { category ->
+                    val categoryResources = groupedPageResources[category] ?: emptyList()
+                    item(key = category) {
+                        SectionDivider(category)
+                    }
+                    items(categoryResources, key = { it.link }) { resource ->
+                        StudyResourceCard(resource, copy)
+                    }
+                }
+                item {
+                    Spacer(modifier = Modifier.height(20.dp))
+                }
+            }
         }
     }
 }
