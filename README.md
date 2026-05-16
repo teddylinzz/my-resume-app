@@ -2,6 +2,16 @@
 
 A personal Android resume app that presents my background, skills, work experience, study resources, and contact details.
 
+## Built With AI
+
+This project was developed as a co-working flow with AI, using it to help shape the UI, refine the resume content, improve localization, and keep the implementation moving quickly.
+
+## Screenshots
+
+| Experience | Skills | Study | Settings |
+| --- | --- | --- | --- |
+| <img src="docs/screenshots/experience.png" alt="Experience screen" width="220"> | <img src="docs/screenshots/skills.png" alt="Skills screen" width="220"> | <img src="docs/screenshots/study.png" alt="Study screen" width="220"> | <img src="docs/screenshots/settings.png" alt="Settings screen" width="220"> |
+
 ## Features
 
 - Resume profile with professional summary, strengths, skills, experience, and education
