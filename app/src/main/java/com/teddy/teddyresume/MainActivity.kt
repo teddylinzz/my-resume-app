@@ -1,9 +1,12 @@
 package com.teddy.teddyresume
 
 import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -56,6 +59,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -68,6 +72,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -230,6 +235,30 @@ fun ResumeApp(
         profile
     }
     val localizedStudyResources = studyResourcesFor(selectedLanguage)
+    val context = LocalContext.current
+    val currentExportProfile by rememberUpdatedState(localizedProfile)
+    val currentExportCopy by rememberUpdatedState(copy)
+    val exportResumeLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/pdf")
+    ) { destination ->
+        if (destination == null) return@rememberLauncherForActivityResult
+
+        val success = exportResumePdf(
+            context = context,
+            destination = destination,
+            profile = currentExportProfile,
+            copy = currentExportCopy
+        )
+        val message = if (success) {
+            currentExportCopy.exportResumeSuccess
+        } else {
+            currentExportCopy.exportResumeFailure
+        }
+        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+    }
+    val exportCurrentResume = {
+        exportResumeLauncher.launch(resumePdfFileName(localizedProfile))
+    }
     val layoutDirection = LocalLayoutDirection.current
     
     Scaffold(
@@ -257,12 +286,17 @@ fun ResumeApp(
                 ResumeScreen.Experience -> ExperienceScreen(localizedProfile, copy)
                 ResumeScreen.Skills -> SkillsScreen(localizedProfile.skills, copy)
                 ResumeScreen.Study -> StudyScreen(localizedStudyResources, copy)
-                ResumeScreen.Contact -> ContactScreen(localizedProfile, copy)
+                ResumeScreen.Contact -> ContactScreen(
+                    profile = localizedProfile,
+                    copy = copy,
+                    onExportResume = exportCurrentResume
+                )
                 ResumeScreen.Settings -> SettingsScreen(
                     isDarkMode = isDarkMode,
                     onDarkModeChange = onDarkModeChange,
                     selectedLanguage = selectedLanguage,
                     onLanguageSelected = onLanguageChange,
+                    onExportResume = exportCurrentResume,
                     copy = copy
                 )
             }
@@ -311,6 +345,7 @@ private fun SettingsScreen(
     onDarkModeChange: (Boolean) -> Unit,
     selectedLanguage: AppLanguage,
     onLanguageSelected: (AppLanguage) -> Unit,
+    onExportResume: () -> Unit,
     copy: AppCopy
 ) {
     LazyColumn(
@@ -430,7 +465,11 @@ private fun SettingsScreen(
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RectangleShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
             ) {
-                AdvancedMenuItem(icon = Icons.Default.PictureAsPdf, title = copy.exportResumePdf)
+                AdvancedMenuItem(
+                    icon = Icons.Default.PictureAsPdf,
+                    title = copy.exportResumePdf,
+                    onClick = onExportResume
+                )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 AdvancedMenuItem(icon = Icons.Default.DeleteSweep, title = copy.clearApplicationCache)
             }
@@ -568,12 +607,13 @@ private fun ThemeOptionButton(
 @Composable
 private fun AdvancedMenuItem(
     icon: ImageVector,
-    title: String
+    title: String,
+    onClick: () -> Unit = {}
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { }
+            .clickable(onClick = onClick)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -816,7 +856,11 @@ private fun StudyResourceCard(resource: StudyResource, copy: AppCopy) {
 }
 
 @Composable
-private fun ContactScreen(profile: ResumeProfileData, copy: AppCopy) {
+private fun ContactScreen(
+    profile: ResumeProfileData,
+    copy: AppCopy,
+    onExportResume: () -> Unit
+) {
     val uriHandler = LocalUriHandler.current
 
     Column(
@@ -840,6 +884,7 @@ private fun ContactScreen(profile: ResumeProfileData, copy: AppCopy) {
             modifier = Modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.primary)
+                .clickable(onClick = onExportResume)
                 .padding(vertical = 16.dp),
             contentAlignment = Alignment.Center
         ) {
