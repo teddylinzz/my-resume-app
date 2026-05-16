@@ -4,13 +4,17 @@ A personal Android resume app that presents my background, skills, work experien
 
 ## Built With AI
 
-This project was developed as a co-working flow with AI, using it to help shape the UI, refine the resume content, improve localization, and keep the implementation moving quickly.
+This project was developed as a co-working flow with AI. The app design was created with Google Stitch, then refined and implemented with AI assistance for the UI, resume content, localization, and iteration speed.
 
 ## Screenshots
 
-| Experience | Skills | Study | Settings |
-| --- | --- | --- | --- |
-| <img src="docs/screenshots/experience.png" alt="Experience screen" width="220"> | <img src="docs/screenshots/skills.png" alt="Skills screen" width="220"> | <img src="docs/screenshots/study.png" alt="Study screen" width="220"> | <img src="docs/screenshots/settings.png" alt="Settings screen" width="220"> |
+| Experience | Skills | Study |
+| --- | --- | --- |
+| <img src="docs/screenshots/experience.png" alt="Experience screen" width="220"> | <img src="docs/screenshots/skills.png" alt="Skills screen" width="220"> | <img src="docs/screenshots/study.png" alt="Study screen" width="220"> |
+
+| Settings | Dark Mode |
+| --- | --- |
+| <img src="docs/screenshots/settings.png" alt="Settings screen" width="220"> | <img src="docs/screenshots/dark-mode.png" alt="Dark mode experience screen" width="220"> |
 
 ## Features
 
