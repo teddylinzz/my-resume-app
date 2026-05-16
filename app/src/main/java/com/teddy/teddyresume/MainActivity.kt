@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -81,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.teddy.teddyresume.ui.theme.MyResumeTheme
 import com.teddy.teddyresume.ui.theme.DarkTealPrimary
+import androidx.core.content.edit
 
 private const val APP_PREFERENCES_NAME = "resume_settings"
 private const val SELECTED_LANGUAGE_KEY = "selected_language"
@@ -113,9 +113,9 @@ class MainActivity : ComponentActivity() {
                         selectedLanguage = selectedLanguage,
                         onLanguageChange = { language ->
                             selectedLanguageName = language.name
-                            preferences.edit()
-                                .putString(SELECTED_LANGUAGE_KEY, language.name)
-                                .apply()
+                            preferences.edit {
+                                putString(SELECTED_LANGUAGE_KEY, language.name)
+                            }
                         }
                     )
                 }
@@ -983,17 +983,6 @@ private fun HyperlinkText(
         style = style,
         textDecoration = if (linkTarget != null) TextDecoration.Underline else null
     )
-}
-
-@Composable
-private fun SummarySection(profile: ResumeProfileData) {
-    Column(modifier = Modifier.padding(vertical = 8.dp)) {
-        Text(
-            text = profile.summary,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-    }
 }
 
 @Composable
