@@ -104,8 +104,8 @@ val TraditionalChineseCopy = AppCopy(
     exportResumeSuccess = "履歷 PDF 已匯出。",
     exportResumeFailure = "無法匯出履歷 PDF。",
     clearApplicationCache = "清除應用程式快取",
-    resumeEngineLabel = "履歷引擎",
-    resumeEngineStatus = "狀態：個人資料已驗證",
+    resumeEngineLabel = "履歷資料",
+    resumeEngineStatus = "狀態：資料已驗證",
     footerRole = "ANDROID 開發者",
     professionalExperienceTitle = "專業經歷",
     experienceSection = "工作經歷",
@@ -232,6 +232,27 @@ val TraditionalChineseStudyResources = listOf(
         description = "Google Android 框架工程師撰寫的深入技術文章。",
         link = "https://medium.com/androiddevelopers",
         imageUrl = "https://miro.medium.com/v2/resize:fit:1200/1*6ov000K6qZ95u4q2uN2LpA.png"
+    ),
+    StudyResource(
+        title = "Claude Cookbook",
+        category = "AI 實戰手冊",
+        description = "透過實務範例與教學，學習如何使用 Claude 進行開發。",
+        link = "https://platform.claude.com/cookbook/",
+        imageUrl = "https://www.anthropic.com/images/icons/apple-touch-icon.png"
+    ),
+    StudyResource(
+        title = "GitHub Copilot Cookbook",
+        category = "AI 實戰手冊",
+        description = "充分發揮 GitHub Copilot 潛力的教學與指南。",
+        link = "https://docs.github.com/en/copilot/tutorials/copilot-chat-cookbook",
+        imageUrl = "https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png"
+    ),
+    StudyResource(
+        title = "OpenAI Cookbook",
+        category = "AI 實戰手冊",
+        description = "使用 OpenAI API 進行開發的範例與指南。",
+        link = "https://developers.openai.com/cookbook",
+        imageUrl = "https://openai.com/apple-touch-icon.png"
     )
 )
 

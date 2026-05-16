@@ -188,6 +188,27 @@ val StudyResources = listOf(
         description = "In-depth articles from the Google engineers working on the Android framework.",
         link = "https://medium.com/androiddevelopers",
         imageUrl = "https://miro.medium.com/v2/resize:fit:1200/1*6ov000K6qZ95u4q2uN2LpA.png"
+    ),
+    StudyResource(
+        title = "Claude Cookbook",
+        category = "AI Cookbooks",
+        description = "Learn how to build with Claude through hands-on examples and tutorials.",
+        link = "https://platform.claude.com/cookbook/",
+        imageUrl = "https://www.anthropic.com/images/icons/apple-touch-icon.png"
+    ),
+    StudyResource(
+        title = "GitHub Copilot Cookbook",
+        category = "AI Cookbooks",
+        description = "Tutorials and guides for getting the most out of GitHub Copilot.",
+        link = "https://docs.github.com/en/copilot/tutorials/copilot-chat-cookbook",
+        imageUrl = "https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png"
+    ),
+    StudyResource(
+        title = "OpenAI Cookbook",
+        category = "AI Cookbooks",
+        description = "Examples and guides for building with the OpenAI API.",
+        link = "https://developers.openai.com/cookbook",
+        imageUrl = "https://openai.com/apple-touch-icon.png"
     )
 )
 
@@ -786,28 +807,37 @@ private fun SkillsScreen(skills: List<String>, copy: AppCopy) {
 
 @Composable
 private fun StudyScreen(resources: List<StudyResource>, copy: AppCopy) {
+    val groupedResources = remember(resources) {
+        resources.groupBy { it.category }
+    }
+
     LazyColumn(
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize()
     ) {
         item {
-            Text(
-                text = copy.studyTitle,
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = copy.studyDescription,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(24.dp))
-            HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.secondary)
+            Column {
+                Text(
+                    text = copy.studyTitle,
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = copy.studyDescription,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
 
-        items(resources) { resource ->
-            StudyResourceCard(resource, copy)
+        groupedResources.forEach { (category, categoryResources) ->
+            item {
+                SectionDivider(category)
+            }
+            items(categoryResources) { resource ->
+                StudyResourceCard(resource, copy)
+            }
         }
         
         item {
@@ -844,7 +874,10 @@ private fun StudyResourceCard(resource: StudyResource, copy: AppCopy) {
             text = resource.category.uppercase(),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .border(1.dp, MaterialTheme.colorScheme.primary, RectangleShape)
+                .padding(horizontal = 8.dp, vertical = 2.dp)
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
