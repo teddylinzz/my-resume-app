@@ -22,7 +22,8 @@ This project was developed as a co-working flow with AI. The app design was crea
 - English and Traditional Chinese language support
 - Light and dark theme setting
 - Resume PDF export
-- Android study resource list with external links
+- Clear application cache in settings
+- Android study resource list with AI-focused cookbooks
 - Contact actions for email, GitHub, and LinkedIn
 
 ## Tech Stack
