@@ -292,11 +292,6 @@ fun ResumeApp(
     val layoutDirection = LocalLayoutDirection.current
     
     Scaffold(
-        topBar = {
-            if (currentScreen == ResumeScreen.Settings) {
-                SettingsTopAppBar(copy)
-            }
-        },
         bottomBar = {
             BottomNavBar(
                 currentScreen = currentScreen,
@@ -336,41 +331,6 @@ fun ResumeApp(
 }
 
 @Composable
-private fun SettingsTopAppBar(copy: AppCopy) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(64.dp)
-            .background(MaterialTheme.colorScheme.secondary)
-            .padding(horizontal = 20.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(
-                imageVector = Icons.Default.Terminal,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.size(24.dp)
-            )
-            Text(
-                text = "TEDDY LIN",
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                fontWeight = FontWeight.Bold
-            )
-        }
-        IconButton(onClick = { }) {
-            Icon(
-                imageVector = Icons.Default.Share,
-                contentDescription = copy.shareContentDescription,
-                tint = MaterialTheme.colorScheme.primaryContainer
-            )
-        }
-    }
-}
-
-@Composable
 private fun SettingsScreen(
     profile: ResumeProfileData,
     isDarkMode: Boolean,
@@ -386,29 +346,6 @@ private fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(24.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        item {
-            Column(modifier = Modifier.padding(top = 8.dp)) {
-                Text(
-                    text = copy.settingsKicker,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.secondary,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Box(modifier = Modifier
-                    .width(48.dp)
-                    .height(4.dp)
-                    .background(MaterialTheme.colorScheme.primary))
-                Spacer(modifier = Modifier.height(24.dp))
-                Text(
-                    text = copy.settingsTitle,
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            }
-        }
-
         item {
             Text(
                 text = copy.generalSection,
@@ -516,51 +453,6 @@ private fun SettingsScreen(
                             Toast.makeText(context, copy.clearCacheFailure, Toast.LENGTH_SHORT).show()
                         }
                     }
-                )
-            }
-        }
-
-        item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(2.dp, MaterialTheme.colorScheme.primaryContainer, RectangleShape)
-                    .background(MaterialTheme.colorScheme.onPrimaryContainer)
-                    .padding(16.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Column {
-                        Text(
-                            text = copy.resumeEngineLabel,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = copy.resumeEngineStatus,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.surface,
-                            modifier = Modifier.alpha(0.8f)
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Default.FlashOn,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-                LinearProgressIndicator(
-                    progress = { 1.0f },
-                    modifier = Modifier.fillMaxWidth().height(4.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f),
-                    strokeCap = StrokeCap.Butt
                 )
             }
         }
